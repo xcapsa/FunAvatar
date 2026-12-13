@@ -76,6 +76,14 @@ function Invoke-Native([string]$item, [scriptblock]$action, [string]$failHint = 
     }
 }
 
+# True when a native command exits 0; output and stderr are discarded.
+function Test-NativeQuiet([scriptblock]$action) {
+    $ErrorActionPreference = 'Continue'
+    $global:LASTEXITCODE = 0
+    try { & $action *> $null } catch { return $false }
+    return ($LASTEXITCODE -eq 0)
+}
+
 function Get-Python {
     $launcher = Get-Command py -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($launcher) { return @($launcher.Source, '-3') }
@@ -162,7 +170,17 @@ if (Test-Path $editor) {
     }
 }
 if ((Test-Path $editor) -and -not (Test-Path $androidSdk)) {
-    Add-Result 'Unity Android SDK/NDK' 'needs-agreement' "Quest builds need it; $licenseHint, or add it in Unity Hub"
+    $hub = Find-Installed ($manifest.winget | Where-Object { $_.id -eq 'Unity.UnityHub' })
+    if ($Install -and $AcceptAgreements -and $hub) {
+        # An editor that is already installed only gets its missing Android modules.
+        $moduleArgs = @('--', '--headless', 'install-modules', '--version', $unity.version, '--module') + @($unity.modules)
+        if ($AcceptAgreements) { $moduleArgs += '--childModules' }
+        $process = Start-Process -FilePath $hub -ArgumentList $moduleArgs -Wait -PassThru -NoNewWindow
+        if ($process.ExitCode -eq 0 -and (Test-Path $androidSdk)) { Add-Result 'Unity Android SDK/NDK' 'done' $androidSdk }
+        else { Add-Result 'Unity Android SDK/NDK' 'failed' "Unity Hub exit code $($process.ExitCode); in Unity Hub > Installs > $($unity.version) > Add modules, tick Android Build Support with its sub-items" }
+    } else {
+        Add-Result 'Unity Android SDK/NDK' 'needs-agreement' "Quest builds need it; $licenseHint, or add it in Unity Hub"
+    }
 }
 
 # 3. FunAvatar skill and MCP registration for the agents
@@ -182,13 +200,17 @@ if ($ConnectAgents) {
         $claudeArgs = @('mcp', 'add')
         foreach ($pair in $envPairs) { $claudeArgs += @('--env', $pair) }
         $claudeArgs += @('--transport', 'stdio', '--scope', 'user', 'unity', '--', $mcp.command) + @($mcp.args)
-        Invoke-Native 'Claude Code: unity MCP' { & claude @claudeArgs } | Out-Null
+        if (Test-NativeQuiet { & claude mcp get unity }) { Add-Result 'Claude Code: unity MCP' 'present' }
+        else { Invoke-Native 'Claude Code: unity MCP' { & claude @claudeArgs } | Out-Null }
     } else { Add-Result 'Claude Code: unity MCP' 'skipped' 'claude CLI not found' }
-    if (Get-Command codex -ErrorAction SilentlyContinue) {
+    # Prefer npm's .cmd shim: PowerShell drops a literal -- passed to the .ps1 shim.
+    $codex = Get-Command codex.cmd, codex -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($codex) {
         $codexArgs = @('mcp', 'add', 'unity')
         foreach ($pair in $envPairs) { $codexArgs += @('--env', $pair) }
         $codexArgs += @('--', $mcp.command) + @($mcp.args)
-        Invoke-Native 'Codex: unity MCP' { & codex @codexArgs } | Out-Null
+        if (Test-NativeQuiet { & $codex.Source mcp get unity }) { Add-Result 'Codex: unity MCP' 'present' }
+        else { Invoke-Native 'Codex: unity MCP' { & $codex.Source @codexArgs } | Out-Null }
     } else { Add-Result 'Codex: unity MCP' 'skipped' 'codex CLI not found' }
     $geminiDir = Join-Path $HOME '.gemini'
     if ((Get-Command gemini -ErrorAction SilentlyContinue) -or (Test-Path $geminiDir)) {
