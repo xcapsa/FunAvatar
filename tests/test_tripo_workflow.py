@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 from decimal import Decimal
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -106,6 +107,18 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(summary["workflow"], str(self.wf.path))
         self.assertEqual(summary["jobs"], [])
         self.assertEqual(self.wf.path.read_bytes(), before)
+
+    def test_windows_refuses_online_commands_before_any_request_or_ledger_change(self):
+        self.plan()
+        before = self.wf.path.read_bytes()
+        for command in (["submit", "--job", "draft"], ["resume", "--job", "draft"], ["upload", "--asset", "ref-1"]):
+            with self.subTest(command=command[0]), patch.object(workflow_module, "ONLINE_SUPPORTED", False), \
+                    patch("tripo_api.TripoClient", side_effect=AssertionError("No client on native Windows")), \
+                    patch("sys.stderr", new_callable=io.StringIO) as errors:
+                code = workflow_module.main([command[0], str(self.wf.path), *command[1:]])
+            self.assertEqual(code, 2)
+            self.assertIn("macOS, Linux or WSL", errors.getvalue())
+            self.assertEqual(self.wf.path.read_bytes(), before)
 
     def test_rejected_submission_keeps_safe_diagnosis_in_cli_and_offline_status(self):
         self.plan()
@@ -855,6 +868,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(len(self.client.downloads), 1)
         self.assertEqual(len(self.client.submissions), 1)
 
+    @unittest.skipIf(os.name == "nt", "symlink-safe adapter downloads use POSIX directory descriptors")
     def test_workflow_to_real_adapter_http_shapes_and_download_offline(self):
         from tripo_api import TripoClient
 

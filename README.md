@@ -43,6 +43,10 @@ python3 install.py --target both --update
 
 Updates verify managed file hashes, refuse unrecognized local changes and symlinks, stage both targets before replacement, and retain rollback backups outside skill discovery at `~/.local/share/funavatar/backups`. They do not change application settings. Preserve custom work before upgrading; the installer will not silently discard it.
 
+### Windows workstation
+
+To prepare a Windows PC from scratch (Blender, Unity for VRChat, Creator Companion, the agent CLIs, the Unity MCP server and a per-avatar project), use the [Windows setup](setup/README.md). It reports first, installs only listed free tools and leaves sign-ins, licenses and uploads to you.
+
 ### Optional automatic updates
 
 After installing a release with the updater, you can ask FunAvatar to enable automatic updates for Codex, Claude Code or both. For example, from the repository:
@@ -87,7 +91,7 @@ The optional workflow helper supports a **manual, offline route** and explicitly
 
 `workflow.json` records input hashes, asset lineage, job/task IDs, reservations, observed charges and revision-specific checks. Submission intent is persisted before a paid request. Interrupted or ambiguous submissions are reconciled instead of automatically resubmitted. Credit reservations are local admission controls; they are not provider-enforced price caps.
 
-The workflow adapter currently requires **macOS/Linux** because it uses Unix `fcntl` locks. Native Windows support is not implemented. This limitation is separate from an avatar's VRChat target platform.
+Offline ledger commands run on macOS, Linux and native Windows. Online Tripo commands still require **macOS, Linux or WSL** because the safe downloader uses POSIX directory descriptors; on native Windows they refuse before any request. This limitation is separate from an avatar's VRChat target platform.
 
 Read the [3D workflow](skills/funavatar/references/workflow-3d.md) for exact commands, recovery, accounting and current limitations, and the [Tripo profile](skills/funavatar/references/tripo.md) for input quality and reference fidelity.
 

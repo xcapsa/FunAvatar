@@ -1,0 +1,70 @@
+{
+  "schema": "funavatar.windows-setup.v1",
+  "checked_on": "2026-12-13",
+  "budget_eur": 0,
+  "rules": [
+    "Install only the entries below, from their publisher's package, repository or installer.",
+    "Never type, store or print passwords, API keys, tokens or 2FA codes; the user signs in to each app.",
+    "Never accept licenses or terms for the user; -AcceptAgreements is the user's own decision.",
+    "Never buy credits or subscriptions and never upload or publish an avatar."
+  ],
+  "winget": [
+    {"id": "Git.Git", "for": "Git and Git Bash for Codex, Claude Code and Kimi Code", "command": "git"},
+    {"id": "Python.Python.3.12", "for": "FunAvatar helpers (Python 3.10+)", "command": "py"},
+    {"id": "astral-sh.uv", "for": "uvx starts the Unity MCP server", "command": "uvx"},
+    {"id": "OpenJS.NodeJS.LTS", "for": "npm for the Codex and Gemini CLIs", "command": "npm"},
+    {"id": "Anthropic.ClaudeCode", "for": "Claude Code", "command": "claude"},
+    {"id": "BlenderFoundation.Blender", "for": "Blender authoring; 5.1+ for the official Blender Lab MCP add-on", "paths": ["%ProgramFiles%\\Blender Foundation\\*\\blender.exe"]},
+    {"id": "Unity.UnityHub", "for": "Unity Hub", "paths": ["%ProgramFiles%\\Unity Hub\\Unity Hub.exe"]},
+    {"id": "VRChat.CreatorCompanion", "for": "Official VRChat Creator Companion", "paths": ["%LOCALAPPDATA%\\Programs\\VRChat Creator Companion\\*.exe"]},
+    {"id": "anatawa12.vrc-get", "for": "Scriptable VRChat package manager", "command": "vrc-get"}
+  ],
+  "npm": [
+    {"package": "@openai/codex", "for": "Codex CLI (mcp add, exec)", "command": "codex"},
+    {"package": "@google/gemini-cli", "for": "Gemini CLI; also reads ~/.agents/skills", "command": "gemini"}
+  ],
+  "vendor_installers": [
+    {"name": "Kimi Code", "url": "https://code.kimi.com/kimi-code/install.ps1", "requires": "git", "command": "kimi"}
+  ],
+  "unity": {
+    "version": "2022.3.22f1",
+    "changeset": "887be4894c44",
+    "source": "https://creators.vrchat.com/sdk/upgrade/current-unity-version/",
+    "modules": ["android"],
+    "editor": "%ProgramFiles%\\Unity\\Hub\\Editor\\2022.3.22f1\\Editor\\Unity.exe",
+    "note": "Android child modules (SDK/NDK, OpenJDK) carry a license; they are added only with -AcceptAgreements."
+  },
+  "vpm": {
+    "repositories": [
+      {"url": "https://vcc.vrcfury.com", "for": "VRCFury"},
+      {"url": "https://lilxyzw.github.io/vpm-repos/vpm.json", "for": "lilToon"},
+      {"url": "https://d4rkc0d3r.github.io/vpm-repos/main.json", "for": "d4rkAvatarOptimizer"},
+      {"url": "https://kurotu.github.io/vpm-repos/vpm.json", "for": "VRCQuestTools"}
+    ],
+    "packages": [
+      {"id": "com.vrchat.avatars", "for": "VRChat Avatars SDK; stable 3.10.x targets Unity 2022.3, 3.11 betas need Unity 6"},
+      {"id": "com.vrcfury.vrcfury", "for": "Non-destructive toggles, gestures and merges"},
+      {"id": "jp.lilxyzw.liltoon", "for": "Toon shader with mobile-friendly variants"},
+      {"id": "d4rkpl4y3r.d4rkavataroptimizer", "for": "Non-destructive build optimization"},
+      {"id": "com.github.kurotu.vrc-quest-tools", "for": "Android/Quest derivative"}
+    ],
+    "manual": [
+      "Gesture Manager from the VRChat Curated repository in Creator Companion",
+      "Optional: Poiyomi (https://poiyomi.github.io/vpm/index.json) or Modular Avatar (https://vpm.nadena.dev/vpm.json); keep one owner per feature"
+    ]
+  },
+  "unity_packages": [
+    {"id": "com.coplaydev.unity-mcp", "url": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.3.0", "for": "MCP for Unity bridge (MIT, Unity 2021.3+)"}
+  ],
+  "mcp": {
+    "unity": {
+      "command": "uvx",
+      "args": ["--from", "mcpforunityserver==10.3.0", "mcp-for-unity", "--transport", "stdio"],
+      "env": {"DISABLE_TELEMETRY": "1"}
+    }
+  },
+  "blender": {
+    "default": "Agents run blender.exe --background --python <script>; no MCP is needed.",
+    "optional_live_mcp": "Official Blender Lab add-on (Blender 5.1+) from https://www.blender.org/lab/mcp-server/ with Claude's Blender connector. The user installs it."
+  }
+}

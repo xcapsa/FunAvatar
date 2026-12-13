@@ -130,6 +130,17 @@ No third-party source code is included in this addition.
   updated README specify Apache-2.0/NOTICE, while package metadata still says MIT.
   Preserve notices and verify provenance before selective reuse.
 
+Checked 2026-12-13 for the [Windows setup](https://github.com/xcapsa/FunAvatar/blob/main/setup/README.md):
+
+- **MCP for Unity v10.3.0, MIT:** [telemetry](https://github.com/CoplayDev/unity-mcp/blob/aa5fc638d623f56178d50329d9ad8c541a57fe66/Server/src/core/telemetry.py)
+  is on unless `DISABLE_TELEMETRY=1`; [execute_code](https://github.com/CoplayDev/unity-mcp/blob/aa5fc638d623f56178d50329d9ad8c541a57fe66/Server/src/services/tools/execute_code.py)
+  runs arbitrary C# without a sandbox and `generate_model` can call paid providers.
+  The package declares Unity 2021.3+, so it loads in a VRChat 2022.3 project.
+- **MCP for Blender 2.5.2, GPL-3.0-or-later:** use is conditioned on its
+  [terms](https://github.com/ahujasid/mcp-for-blender/blob/7bb410676253997ff174edc08a460f7e49baeeea/TERMS_AND_CONDITIONS.md),
+  which the user must accept; `execute_blender_code` runs arbitrary Python.
+  Native `blender --background` scripts remain the default.
+
 For any reused implementation, retain the applicable license/copyright/NOTICE and
 record the upstream commit. Models, textures, datasets and connected cloud services
 can carry separate terms. A repository license does not authorize their reuse.

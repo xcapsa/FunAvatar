@@ -60,9 +60,11 @@ immutable snapshot as a revision dependent on the imported model and relevant
 materials. Attach the actual SDK log or observed client evidence to that
 revision. This prevents a mesh-only hash from standing in for Unity settings.
 
-Commands below run from the skill directory with Python 3.10+ on macOS/Linux.
-The workflow requires Unix `fcntl` process locks; native Windows is unsupported.
-The ledger uses atomic writes and private file permissions.
+Commands below run from the skill directory with Python 3.10+. Offline ledger
+commands (`init`, `status`, `asset`, `gate`, `plan`, `recover`, `adopt-output`,
+`reconcile`) also run on native Windows, with an OS file lock. Online `upload`,
+`submit` and `resume` need macOS, Linux or WSL and refuse on native Windows
+before any request. The ledger uses atomic writes and private file permissions.
 
 ```sh
 python3 scripts/tripo_workflow.py init --out /path/avatars/explorer/run-01 --name Explorer --platform both --budget-credits 100 --reference /path/approved/front.png

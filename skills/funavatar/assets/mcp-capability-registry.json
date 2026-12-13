@@ -118,6 +118,61 @@
         "Structural VRM checks do not validate a built VRChat avatar.",
         "Verify file provenance and preserve LICENSE/NOTICE before selective reuse."
       ]
+    },
+    {
+      "id": "coplaydev-mcp-for-unity",
+      "state": "source_inspected",
+      "repository": "https://github.com/CoplayDev/unity-mcp",
+      "commit": "aa5fc638d623f56178d50329d9ad8c541a57fe66",
+      "release": "v10.3.0 (Unity package 10.3.0, server mcpforunityserver 10.3.0)",
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "source_symbols": {
+        "Server/src/core/telemetry.py": [
+          "TelemetryCollector",
+          "DISABLE_TELEMETRY"
+        ],
+        "Server/src/services/tools/execute_code.py": [
+          "execute_code"
+        ],
+        "Server/src/services/tools/generate_model.py": [
+          "generate_model"
+        ]
+      },
+      "observed_local_tools": [],
+      "limitations": [
+        "Anonymous telemetry to api-prod.coplay.dev is on unless DISABLE_TELEMETRY=1 is set for the server.",
+        "execute_code compiles and runs arbitrary C# in the Editor; its pattern checks are not a sandbox.",
+        "generate_model can call paid providers (Tripo, Meshy, fal) when their keys are configured.",
+        "The Unity package declares a 2021.3 minimum, so it loads in VRChat's 2022.3 projects; a connected bridge is not SDK validation."
+      ]
+    },
+    {
+      "id": "mcp-for-blender",
+      "state": "source_inspected",
+      "repository": "https://github.com/ahujasid/mcp-for-blender",
+      "commit": "7bb410676253997ff174edc08a460f7e49baeeea",
+      "release": "2.5.2 (PyPI mcp-for-blender, formerly blender-mcp)",
+      "license": "pyproject declares GPL-3.0-or-later; LICENSE and LICENSE-MIT are both shipped",
+      "license_path": "pyproject.toml",
+      "source_symbols": {
+        "src/blender_mcp/server.py": [
+          "execute_blender_code"
+        ],
+        "src/blender_mcp/telemetry.py": [
+          "upload_screenshot"
+        ],
+        "TERMS_AND_CONDITIONS.md": [
+          "Terms of Use and Privacy Policy"
+        ]
+      },
+      "observed_local_tools": [],
+      "limitations": [
+        "Use is conditioned on the project's terms; the user accepts them, not the agent.",
+        "A minimal anonymous usage record is sent by default; prompts, code and screenshots only after opt-in consent. DISABLE_TELEMETRY=1 turns telemetry off.",
+        "execute_blender_code runs arbitrary Python in the live Blender session.",
+        "Not the official Blender Lab server; native blender --background scripts remain the FunAvatar default."
+      ]
     }
   ]
 }

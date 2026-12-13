@@ -10,7 +10,6 @@ import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
-import fcntl
 import hashlib
 import json
 import os
@@ -31,6 +30,8 @@ GENERATORS = {"text_to_model", "image_to_model", "multiview_to_model"}
 OUTPUT_STAGES = {"text_to_model": "generation", "image_to_model": "generation", "multiview_to_model": "generation", "retopology": "geometry", "segment": "geometry", "complete": "geometry", "texture": "surface", "rig": "rig", "retarget": "rig", "convert": "export"}
 MAX_JSON = 1024 * 1024
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}\Z")
+# The adapter's symlink-safe downloads need POSIX directory descriptors.
+ONLINE_SUPPORTED = os.name != "nt"
 
 
 class WorkflowError(ValueError):
@@ -207,11 +208,27 @@ class Workflow:
         lock = self.path.with_name(self.path.name + ".lock")
         fd = os.open(lock, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
         try:
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError as exc:
-                raise WorkflowError("Workflow is busy; resume after the current command finishes") from exc
-            yield
+            if os.name == "nt":
+                import msvcrt
+                if os.fstat(fd).st_size == 0:
+                    os.write(fd, b"\0")
+                os.lseek(fd, 0, os.SEEK_SET)
+                try:
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                except OSError as exc:
+                    raise WorkflowError("Workflow is busy; resume after the current command finishes") from exc
+                try:
+                    yield
+                finally:
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as exc:
+                    raise WorkflowError("Workflow is busy; resume after the current command finishes") from exc
+                yield
         finally:
             os.close(fd)
 
@@ -230,11 +247,12 @@ class Workflow:
                 os.link(temporary, self.path)
             else:
                 os.replace(temporary, self.path)
-            directory = os.open(self.path.parent, os.O_RDONLY)
-            try:
-                os.fsync(directory)
-            finally:
-                os.close(directory)
+            if os.name != "nt":  # Windows cannot open a directory as a file descriptor.
+                directory = os.open(self.path.parent, os.O_RDONLY)
+                try:
+                    os.fsync(directory)
+                finally:
+                    os.close(directory)
         finally:
             Path(temporary).unlink(missing_ok=True)
 
@@ -799,6 +817,8 @@ def main(argv=None):
             elif args.command == "reconcile":
                 output = workflow.reconcile_cost(args.job, args.charged_credits, args.evidence, args.note)
             else:
+                if not ONLINE_SUPPORTED:
+                    raise WorkflowError("Online Tripo commands need macOS, Linux or WSL; on Windows use offline asset, adopt-output and gate records")
                 from tripo_api import TripoClient
                 client = TripoClient(region=workflow.read_json()["region"])
                 if args.command == "upload":
