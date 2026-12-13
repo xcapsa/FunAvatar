@@ -16,7 +16,7 @@
     {"id": "Anthropic.ClaudeCode", "for": "Claude Code", "command": "claude"},
     {"id": "BlenderFoundation.Blender", "for": "Blender authoring; 5.1+ for the official Blender Lab MCP add-on", "paths": ["%ProgramFiles%\\Blender Foundation\\*\\blender.exe"]},
     {"id": "Unity.UnityHub", "for": "Unity Hub", "paths": ["%ProgramFiles%\\Unity Hub\\Unity Hub.exe"]},
-    {"id": "VRChat.CreatorCompanion", "for": "Official VRChat Creator Companion", "paths": ["%LOCALAPPDATA%\\Programs\\VRChat Creator Companion\\*.exe"]},
+    {"id": "VRChat.CreatorCompanion", "for": "Official VRChat Creator Companion", "paths": ["%LOCALAPPDATA%\\Programs\\VRChat Creator Companion\\*.exe", "%ProgramFiles%\\VRChat Creator Companion\\*.exe"]},
     {"id": "anatawa12.vrc-get", "for": "Scriptable VRChat package manager", "command": "vrc-get"}
   ],
   "npm": [

@@ -84,6 +84,12 @@ function Test-NativeQuiet([scriptblock]$action) {
     return ($LASTEXITCODE -eq 0)
 }
 
+# Standard output of a native command as one string; errors are ignored.
+function Get-NativeText([scriptblock]$action) {
+    $ErrorActionPreference = 'Continue'
+    try { return ((& $action 2>$null) | Out-String) } catch { return '' }
+}
+
 function Get-Python {
     $launcher = Get-Command py -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($launcher) { return @($launcher.Source, '-3') }
@@ -118,7 +124,9 @@ foreach ($entry in $manifest.winget) {
     $wingetArgs = @('install', '--id', $entry.id, '--exact', '--source', 'winget', '--silent', '--disable-interactivity')
     if ($AcceptAgreements) { $wingetArgs += @('--accept-package-agreements', '--accept-source-agreements') }
     $hint = if ($AcceptAgreements) { '' } else { "If winget mentions agreements: $licenseHint" }
-    Invoke-Native $entry.id { & winget @wingetArgs } $hint | Out-Null
+    $ok = Invoke-Native $entry.id { & winget @wingetArgs } $hint
+    # 0x8A15002B: winget found it installed with no newer version.
+    if (-not $ok -and $LASTEXITCODE -eq -1978335189) { $results.RemoveAt($results.Count - 1); Add-Result $entry.id 'present' 'already installed (winget)' }
 }
 Update-SessionPath
 
@@ -150,6 +158,7 @@ foreach ($entry in $manifest.vendor_installers) {
 Update-SessionPath
 
 # 2. Unity editor supported by VRChat, with Android build support for Quest
+$env:UNITY_HUB_CLI_NO_DEPRECATION_WARNING = '1'
 $unity = $manifest.unity
 $editor = [Environment]::ExpandEnvironmentVariables($unity.editor)
 $androidSdk = Join-Path (Split-Path $editor) 'Data\PlaybackEngines\AndroidPlayer\SDK'
@@ -177,7 +186,7 @@ if ((Test-Path $editor) -and -not (Test-Path $androidSdk)) {
         if ($AcceptAgreements) { $moduleArgs += '--childModules' }
         $process = Start-Process -FilePath $hub -ArgumentList $moduleArgs -Wait -PassThru -NoNewWindow
         if ($process.ExitCode -eq 0 -and (Test-Path $androidSdk)) { Add-Result 'Unity Android SDK/NDK' 'done' $androidSdk }
-        else { Add-Result 'Unity Android SDK/NDK' 'failed' "Unity Hub exit code $($process.ExitCode); in Unity Hub > Installs > $($unity.version) > Add modules, tick Android Build Support with its sub-items" }
+        else { Add-Result 'Unity Android SDK/NDK' 'failed' "Unity Hub exit code $($process.ExitCode). Hub adds modules only to editors it installed: uninstall $($unity.version) in Unity Hub, then install it from unityhub://$($unity.version)/$($unity.changeset) with Android Build Support and its sub-items" }
     } else {
         Add-Result 'Unity Android SDK/NDK' 'needs-agreement' "Quest builds need it; $licenseHint, or add it in Unity Hub"
     }
@@ -263,8 +272,16 @@ if ($Avatar) {
         $vpmManifest = Join-Path $project 'Packages\vpm-manifest.json'
         if (-not (Test-Path $vpmManifest)) { [IO.File]::WriteAllText($vpmManifest, '{"dependencies":{},"locked":{}}', (New-Object Text.UTF8Encoding $false)) }
         if (Get-Command vrc-get -ErrorAction SilentlyContinue) {
-            foreach ($repository in $manifest.vpm.repositories) { Invoke-Native "VPM repository $($repository.for)" { & vrc-get repo add $repository.url } 'may already be added' | Out-Null }
-            foreach ($package in $manifest.vpm.packages) { Invoke-Native "VPM $($package.id)" { & vrc-get install --project $project --yes $package.id } | Out-Null }
+            $knownRepositories = Get-NativeText { & vrc-get repo list }
+            foreach ($repository in $manifest.vpm.repositories) {
+                if ($knownRepositories -match [regex]::Escape($repository.url)) { Add-Result "VPM repository $($repository.for)" 'present' }
+                else { Invoke-Native "VPM repository $($repository.for)" { & vrc-get repo add $repository.url } | Out-Null }
+            }
+            $locked = (Read-JsonFile $vpmManifest).PSObject.Properties['locked']
+            foreach ($package in $manifest.vpm.packages) {
+                if ($locked -and $locked.Value.PSObject.Properties[$package.id]) { Add-Result "VPM $($package.id)" 'present' $locked.Value.($package.id).version }
+                else { Invoke-Native "VPM $($package.id)" { & vrc-get install --project $project --yes $package.id } | Out-Null }
+            }
         } else { Add-Result 'VPM packages' 'blocked' 'vrc-get is missing' }
         $upmPath = Join-Path $project 'Packages\manifest.json'
         $upm = Read-JsonFile $upmPath
