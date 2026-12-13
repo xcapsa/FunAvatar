@@ -124,7 +124,9 @@ class WorkflowTests(unittest.TestCase):
         self.plan()
         self.client.submit_error = workflow_module.APIError(
             "private provider body https://private.example/?token=secret", status=422, code=2008)
+        # Exercises CLI diagnostics with a fake client, so the native-Windows refusal is not under test here.
         with patch("tripo_api.TripoClient", return_value=self.client), \
+                patch.object(workflow_module, "ONLINE_SUPPORTED", True), \
                 patch("sys.stdout", new_callable=io.StringIO) as output:
             code = workflow_module.main(["submit", str(self.wf.path), "--job", "draft"])
         self.assertEqual(code, 3)
