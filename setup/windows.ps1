@@ -178,9 +178,10 @@ if ($ConnectAgents) {
     $mcp = $manifest.mcp.unity
     $envPairs = @($mcp.env.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value)" })
     if (Get-Command claude -ErrorAction SilentlyContinue) {
-        $claudeArgs = @('mcp', 'add', '--scope', 'user')
-        foreach ($pair in $envPairs) { $claudeArgs += @('-e', $pair) }
-        $claudeArgs += @('unity', '--', $mcp.command) + @($mcp.args)
+        # The server name must not follow --env directly, or Claude Code reads it as another KEY=value.
+        $claudeArgs = @('mcp', 'add')
+        foreach ($pair in $envPairs) { $claudeArgs += @('--env', $pair) }
+        $claudeArgs += @('--transport', 'stdio', '--scope', 'user', 'unity', '--', $mcp.command) + @($mcp.args)
         Invoke-Native 'Claude Code: unity MCP' { & claude @claudeArgs } | Out-Null
     } else { Add-Result 'Claude Code: unity MCP' 'skipped' 'claude CLI not found' }
     if (Get-Command codex -ErrorAction SilentlyContinue) {
